@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a3a5c">
+<title>Plan to Worksheets – CEBG Barrigón</title>
+
+<!-- PWA: instalabilidad -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="P2Worksheets">
+<style>
+  :root {
+    --navy: #1a3a5c;
+    --blue: #2563eb;
+    --blue-light: #dbeafe;
+    --blue-mid: #93c5fd;
+    --teal: #0d9488;
+    --teal-light: #ccfbf1;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-500: #64748b;
+    --gray-700: #334155;
+    --gray-900: #0f172a;
+    --white: #ffffff;
+    --radius: 10px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--gray-100); color: var(--gray-900); min-height: 100vh; }
+
+  /* HEADER */
+  header { background: var(--navy); color: var(--white); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .header-title { font-size: 15px; font-weight: 700; line-height: 1.2; }
+  .header-sub { font-size: 11px; opacity: 0.7; }
+  .btn-cache { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); color: var(--white); border-radius: 8px; padding: 7px 12px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.2s; }
+  .btn-cache:hover { background: rgba(255,255,255,0.22); }
+
+  /* MAIN */
+  main { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* CARD */
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .card-header { background: var(--gray-50); border-bottom: 1px solid var(--gray-200); padding: 13px 18px; display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 18px; }
+
+  /* API KEY */
+  .api-row { display: flex; gap: 10px; align-items: center; }
+  .api-row input { flex: 1; padding: 10px 14px; border: 1.5px solid var(--gray-300); border-radius: 8px; font-size: 13px; font-family: monospace; background: var(--gray-50); color: var(--gray-900); }
+  .api-row input:focus { outline: none; border-color: var(--blue); }
+  .btn-save-key { background: var(--navy); color: var(--white); border: none; border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-save-key:hover { opacity: 0.85; }
+  .key-status { font-size: 12px; margin-top: 6px; }
+  .key-ok { color: var(--green); } .key-no { color: var(--red); }
+
+  /* UPLOAD */
+  .upload-area { border: 2px dashed var(--blue-mid); border-radius: var(--radius); background: var(--blue-light); padding: 28px 20px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .upload-area:hover, .upload-area.drag { border-color: var(--blue); background: #bfdbfe55; }
+  .upload-area input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-text { font-size: 14px; color: var(--gray-700); font-weight: 600; }
+  .upload-sub { font-size: 12px; color: var(--gray-500); margin-top: 4px; }
+
+  /* FILE STATUS BOX */
+  .file-status-box { border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-top: 0; display: none; }
+  .file-status-box.show { display: block; }
+  .file-status-box.loading { background: var(--amber-light); border: 1px solid var(--amber); color: #92400e; }
+  .file-status-box.success { background: var(--green-light); border: 1px solid var(--green); color: #14532d; }
+  .file-status-box.error { background: var(--red-light); border: 1px solid var(--red); color: #7f1d1d; }
+  .file-status-meta { font-size: 11px; opacity: 0.8; margin-top: 4px; }
+
+  /* SPINNER inline */
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* TEXTAREA */
+  textarea.plan-input { width: 100%; min-height: 100px; padding: 12px 14px; border: 1.5px solid var(--gray-300); border-radius: 8px; font-size: 13px; font-family: inherit; resize: vertical; background: var(--gray-50); color: var(--gray-900); line-height: 1.5; }
+  textarea.plan-input:focus { outline: none; border-color: var(--blue); }
+  .plan-text-label { font-size: 12px; color: var(--gray-500); margin-bottom: 6px; display: block; }
+
+  /* INFO ROW */
+  .info-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .field-group label { display: block; font-size: 12px; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px; }
+  .field-group input, .field-group select { width: 100%; padding: 9px 12px; border: 1.5px solid var(--gray-300); border-radius: 8px; font-size: 13px; font-family: inherit; background: var(--gray-50); color: var(--gray-900); }
+  .field-group input:focus, .field-group select:focus { outline: none; border-color: var(--blue); }
+
+  /* TIPOS */
+  .tipos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+  .tipo-card { border: 2px solid var(--gray-200); border-radius: var(--radius); padding: 13px 12px; cursor: pointer; text-align: center; transition: all 0.18s; background: var(--white); user-select: none; }
+  .tipo-card:hover { border-color: var(--blue-mid); background: var(--blue-light); }
+  .tipo-card.active { border-color: var(--blue); background: var(--blue-light); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+  .tipo-icon { font-size: 26px; margin-bottom: 6px; }
+  .tipo-label { font-size: 13px; font-weight: 700; color: var(--navy); }
+  .tipo-desc { font-size: 11px; color: var(--gray-500); margin-top: 3px; }
+  .tipo-card[data-skill="listening"].active { border-color: var(--teal); background: var(--teal-light); }
+  .tipo-card[data-skill="writing"].active { border-color: var(--purple); background: var(--purple-light); }
+  .tipo-card[data-skill="speaking"].active { border-color: var(--amber); background: var(--amber-light); }
+  .tipo-card[data-skill="mediation"].active { border-color: var(--green); background: var(--green-light); }
+
+  /* INSTRUMENTS */
+  .instruments-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .instr-item { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1.5px solid var(--gray-200); border-radius: 8px; cursor: pointer; transition: all 0.18s; background: var(--white); font-size: 13px; font-weight: 500; color: var(--gray-700); }
+  .instr-item:hover { border-color: var(--gray-400); background: var(--gray-50); }
+  .instr-item.active { border-color: var(--navy); background: #1a3a5c12; color: var(--navy); font-weight: 700; }
+
+  /* GENERATE */
+  .btn-generate { width: 100%; background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%); color: var(--white); border: none; border-radius: var(--radius); padding: 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .btn-generate:hover { opacity: 0.9; }
+  .btn-generate:active { transform: scale(0.98); }
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* PROGRESS */
+  .progress-wrap { display: none; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 18px; }
+  .progress-wrap.show { display: block; }
+  .progress-label { font-size: 13px; font-weight: 600; color: var(--navy); margin-bottom: 10px; }
+  .progress-bar-bg { height: 8px; background: var(--gray-200); border-radius: 99px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--teal), var(--blue)); border-radius: 99px; transition: width 0.4s ease; width: 0%; }
+  .progress-steps { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+  .progress-step { font-size: 12px; color: var(--gray-500); display: flex; align-items: center; gap: 7px; }
+  .progress-step.done { color: var(--green); }
+  .progress-step.active { color: var(--blue); font-weight: 600; }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-300); flex-shrink: 0; }
+  .progress-step.done .step-dot { background: var(--green); }
+  .progress-step.active .step-dot { background: var(--blue); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+  /* RESULTS */
+  .results-section { display: none; }
+  .results-section.show { display: block; }
+  .worksheet-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .ws-tab { padding: 8px 16px; border-radius: 99px; border: 2px solid var(--gray-300); background: var(--white); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.18s; color: var(--gray-700); }
+  .ws-tab.active { border-color: var(--navy); background: var(--navy); color: var(--white); }
+  .ws-panel { display: none; }
+  .ws-panel.show { display: block; }
+
+  /* WORKSHEET PREVIEW */
+  .ws-preview { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .ws-toolbar { background: var(--gray-50); border-bottom: 1px solid var(--gray-200); padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ws-toolbar-title { font-size: 13px; font-weight: 700; color: var(--navy); flex: 1; min-width: 120px; }
+  .btn-pdf { background: var(--red); color: var(--white); border: none; border-radius: 7px; padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-pdf:hover { opacity: 0.85; }
+  .btn-edit-ws { background: var(--amber); color: var(--white); border: none; border-radius: 7px; padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-edit-ws:hover { opacity: 0.85; }
+  .btn-regen { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-300); border-radius: 7px; padding: 8px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-regen:hover { background: var(--gray-200); }
+
+  /* WS CONTENT */
+  .ws-content { padding: 24px; font-size: 14px; line-height: 1.7; color: var(--gray-900); min-height: 300px; }
+  .ws-content h1 { font-size: 18px; color: var(--navy); border-bottom: 2px solid var(--navy); padding-bottom: 6px; margin-bottom: 14px; }
+  .ws-content h2 { font-size: 15px; color: var(--navy); margin: 16px 0 8px; }
+  .ws-content h3 { font-size: 13px; font-weight: 700; color: var(--gray-700); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .05em; }
+  .ws-content p { margin-bottom: 10px; }
+  .ws-content ul, .ws-content ol { padding-left: 20px; margin-bottom: 10px; }
+  .ws-content li { margin-bottom: 4px; }
+  .ws-content .answer-line { border-bottom: 1px solid var(--gray-400); display: inline-block; width: 200px; margin-left: 6px; }
+  .ws-content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  .ws-content th { background: var(--navy); color: var(--white); padding: 8px 10px; text-align: left; font-size: 12px; }
+  .ws-content td { border: 1px solid var(--gray-300); padding: 8px 10px; vertical-align: top; }
+  .ws-content tr:nth-child(even) td { background: var(--gray-50); }
+  .ws-content .score-box { display: inline-block; width: 40px; height: 28px; border: 2px solid var(--gray-400); border-radius: 5px; margin-left: 8px; vertical-align: middle; }
+  .ws-content .student-header { display: flex; gap: 20px; flex-wrap: wrap; border-bottom: 1px solid var(--gray-300); padding-bottom: 12px; margin-bottom: 16px; font-size: 13px; }
+  .ws-content .field { border-bottom: 1px solid var(--gray-500); min-width: 120px; display: inline-block; }
+  .ws-content[contenteditable="true"] { border: 2px dashed var(--amber); border-radius: var(--radius); outline: none; background: #fffbeb; }
+
+  /* SKELETON */
+  .skeleton { background: var(--gray-200); border-radius: 4px; animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { 0% { opacity:0.5; } 50% { opacity:1; } 100% { opacity:0.5; } }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--gray-900); color: var(--white); padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 600; transition: transform 0.3s ease; z-index: 9999; white-space: nowrap; max-width: 90vw; text-align: center; }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* PRINT */
+  @media print {
+    body { background: white; }
+    header, .config-section, .btn-generate, .progress-wrap, .worksheet-tabs, .ws-toolbar, #toast { display: none !important; }
+    .results-section.show { display: block !important; }
+    .ws-panel { display: block !important; }
+    .ws-preview { box-shadow: none; border: none; }
+    .ws-content { font-size: 12pt; padding: 0; }
+    main { padding: 0; max-width: 100%; }
+    @page { margin: 20mm; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div style="font-size:22px;">📄</div>
+    <div>
+      <div class="header-title">Plan to Worksheets</div>
+      <div class="header-sub">CEBG Barrigón · Generador de Hojas de Trabajo</div>
+    </div>
+  </div>
+  <button class="btn-cache" onclick="clearCache()">🗑️ Limpiar caché</button>
+</header>
+
+<main>
+
+  <!-- API KEY -->
+  <div class="card config-section">
+    <div class="card-header">🔑 Configuración API</div>
+    <div class="card-body">
+      <div class="api-row">
+        <input type="password" id="apiKey" placeholder="sk-... (DeepSeek API Key)" />
+        <button class="btn-save-key" onclick="saveKey()">Guardar</button>
+      </div>
+      <div class="key-status" id="keyStatus"></div>
+    </div>
+  </div>
+
+  <!-- PLANEAMIENTO -->
+  <div class="card config-section">
+    <div class="card-header">📋 Planeamiento</div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="fileInput" accept=".txt,.pdf,.docx,.doc,.md" onchange="handleFile(event)" />
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">Subir planeamiento</div>
+        <div class="upload-sub">PDF · DOCX · TXT — arrastra o toca para seleccionar</div>
+      </div>
+
+      <!-- Estado del archivo -->
+      <div class="file-status-box" id="fileStatusBox">
+        <div id="fileStatusMsg"></div>
+        <div class="file-status-meta" id="fileStatusMeta"></div>
+      </div>
+
+      <!-- Texto extraído / manual -->
+      <div>
+        <span class="plan-text-label" id="planTextLabel">O pega el texto del planeamiento directamente:</span>
+        <textarea class="plan-input" id="planText" placeholder="Pega aquí el contenido del planeamiento: tema, objetivos, etapas AoA, actividades por skill, etc."></textarea>
+      </div>
+
+      <div class="info-row">
+        <div class="field-group">
+          <label>Grado</label>
+          <select id="grado">
+            <option value="">Seleccionar...</option>
+            <option value="Kinder">Kinder</option>
+            <option value="1er Grado">1er Grado</option>
+            <option value="2do Grado">2do Grado</option>
+            <option value="3er Grado">3er Grado</option>
+            <option value="4to Grado">4to Grado</option>
+            <option value="5to Grado">5to Grado</option>
+            <option value="6to Grado">6to Grado</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Trimestre</label>
+          <select id="trimestre">
+            <option value="I Trimestre">I Trimestre</option>
+            <option value="II Trimestre">II Trimestre</option>
+            <option value="III Trimestre">III Trimestre</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Semana</label>
+          <input type="text" id="semana" placeholder="Ej. Semana 3" />
+        </div>
+        <div class="field-group">
+          <label>Idioma del worksheet</label>
+          <select id="idioma">
+            <option value="English">English</option>
+            <option value="Español">Español</option>
+            <option value="Bilingual">Bilingual</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIPO -->
+  <div class="card config-section">
+    <div class="card-header">🎯 Tipo de Worksheet</div>
+    <div class="card-body">
+      <div class="tipos-grid">
+        <div class="tipo-card" data-skill="listening" onclick="toggleTipo(this)">
+          <div class="tipo-icon">🎧</div>
+          <div class="tipo-label">Listening</div>
+          <div class="tipo-desc">Audio comprehension</div>
+        </div>
+        <div class="tipo-card" data-skill="reading" onclick="toggleTipo(this)">
+          <div class="tipo-icon">📖</div>
+          <div class="tipo-label">Reading</div>
+          <div class="tipo-desc">Text comprehension</div>
+        </div>
+        <div class="tipo-card" data-skill="writing" onclick="toggleTipo(this)">
+          <div class="tipo-icon">✍️</div>
+          <div class="tipo-label">Writing</div>
+          <div class="tipo-desc">Written production</div>
+        </div>
+        <div class="tipo-card" data-skill="speaking" onclick="toggleTipo(this)">
+          <div class="tipo-icon">🗣️</div>
+          <div class="tipo-label">Speaking</div>
+          <div class="tipo-desc">Guía de presentación</div>
+        </div>
+        <div class="tipo-card" data-skill="mediation" onclick="toggleTipo(this)">
+          <div class="tipo-icon">🔄</div>
+          <div class="tipo-label">Mediation</div>
+          <div class="tipo-desc">Language transfer</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTRUMENTO -->
+  <div class="card config-section">
+    <div class="card-header">📊 Instrumento de Evaluación</div>
+    <div class="card-body">
+      <div class="instruments-grid">
+        <div class="instr-item" onclick="toggleInstr(this)" data-val="Rúbrica analítica"><span>📋</span> Rúbrica analítica</div>
+        <div class="instr-item" onclick="toggleInstr(this)" data-val="Rúbrica holística"><span>🎯</span> Rúbrica holística</div>
+        <div class="instr-item" onclick="toggleInstr(this)" data-val="Lista de cotejo"><span>☑️</span> Lista de cotejo</div>
+        <div class="instr-item" onclick="toggleInstr(this)" data-val="Escala de valoración"><span>📏</span> Escala de valoración</div>
+        <div class="instr-item" onclick="toggleInstr(this)" data-val="Registro anecdótico"><span>📝</span> Registro anecdótico</div>
+        <div class="instr-item" onclick="toggleInstr(this)" data-val="Portfolio / evidencia"><span>🗂️</span> Portfolio / evidencia</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPCIONES -->
+  <div class="card config-section">
+    <div class="card-header">⚙️ Opciones adicionales</div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="info-row">
+        <div class="field-group">
+          <label>Dificultad</label>
+          <select id="dificultad">
+            <option value="Básico">Básico</option>
+            <option value="Intermedio" selected>Intermedio</option>
+            <option value="Avanzado">Avanzado</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Actividades por worksheet</label>
+          <select id="numActividades">
+            <option value="3">3 actividades</option>
+            <option value="5" selected>5 actividades</option>
+            <option value="8">8 actividades</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Indicadores de logro (opcional)</label>
+        <textarea class="plan-input" id="indicadores" style="min-height:60px;" placeholder="Ej. Identifica vocabulario clave, responde preguntas de comprensión..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-generate" id="btnGenerate" onclick="generate()">✨ Generar Worksheets</button>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label" id="progressLabel">Procesando...</div>
+    <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-steps" id="progressSteps"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-section" id="resultsSection">
+    <div class="worksheet-tabs" id="wsTabs"></div>
+    <div id="wsPanels"></div>
+  </div>
+
+</main>
+<div id="toast"></div>
+
+<!-- mammoth.js para extracción de DOCX en browser -->
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+
+<script>
+// ── STATE ──
+let apiKey = '';
+let selectedTipos = [];
+let selectedInstrs = [];
+let generatedWorksheets = {};
+let uploadedFileData = null; // { type: 'text', content: string, name: string }
+
+// ── INIT ──
+window.onload = () => {
+  apiKey = localStorage.getItem('ptw_api_key') || '';
+  if (apiKey) {
+    document.getElementById('apiKey').value = apiKey;
+    setKeyStatus('✅ API key guardada', 'key-ok');
+  }
+};
+
+function setKeyStatus(msg, cls) {
+  const el = document.getElementById('keyStatus');
+  el.textContent = msg;
+  el.className = 'key-status ' + cls;
+}
+
+// ── CACHE CLEAR ──
+function clearCache() {
+  if (!confirm('¿Limpiar caché y recargar?\nLa API key se mantiene guardada.')) return;
+  const key = localStorage.getItem('ptw_api_key');
+  localStorage.clear();
+  sessionStorage.clear();
+  if (key) localStorage.setItem('ptw_api_key', key);
+  if ('caches' in window) caches.keys().then(names => names.forEach(n => caches.delete(n)));
+  toast('🗑️ Caché limpiada. Recargando...');
+  setTimeout(() => location.reload(true), 1200);
+}
+
+// ── API KEY ──
+function saveKey() {
+  apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey) { toast('⚠️ Ingresa una API key'); return; }
+  localStorage.setItem('ptw_api_key', apiKey);
+  setKeyStatus('✅ API key guardada', 'key-ok');
+  toast('🔑 API key guardada');
+}
+
+// ── FILE HANDLING ──
+function setFileStatus(type, msg, meta) {
+  const box = document.getElementById('fileStatusBox');
+  const msgEl = document.getElementById('fileStatusMsg');
+  const metaEl = document.getElementById('fileStatusMeta');
+  box.className = 'file-status-box show ' + type;
+  msgEl.innerHTML = msg;
+  metaEl.textContent = meta || '';
+}
+
+async function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  const sizeKB = Math.round(file.size / 1024);
+
+  // TXT / MD → FileReader texto
+  if (ext === 'txt' || ext === 'md') {
+    setFileStatus('loading', '<span class="spin"></span> Leyendo archivo de texto...', file.name);
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const text = ev.target.result;
+      uploadedFileData = { type: 'text', content: text, name: file.name };
+      document.getElementById('planText').value = text;
+      document.getElementById('planTextLabel').textContent = `Texto extraído de "${file.name}" — puedes editarlo:`;
+      setFileStatus('success', `✅ "${file.name}" cargado correctamente`, `${sizeKB} KB · ${text.length.toLocaleString()} caracteres`);
+    };
+    reader.onerror = () => setFileStatus('error', '❌ Error al leer el archivo', '');
+    reader.readAsText(file, 'UTF-8');
+    return;
+  }
+
+  // DOCX → mammoth extrae texto en el browser
+  if (ext === 'docx' || ext === 'doc') {
+    setFileStatus('loading', '<span class="spin"></span> Extrayendo texto del documento Word...', file.name);
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      const text = result.value.trim();
+      if (!text) throw new Error('No se extrajo texto. Verifica que el DOCX tenga contenido editable.');
+      uploadedFileData = { type: 'text', content: text, name: file.name };
+      document.getElementById('planText').value = text;
+      document.getElementById('planTextLabel').textContent = `Texto extraído de "${file.name}" — puedes editarlo:`;
+      const warnings = result.messages.length > 0 ? ` · ${result.messages.length} advertencia(s)` : '';
+      setFileStatus('success', `✅ Documento Word procesado correctamente`, `${sizeKB} KB · ${text.length.toLocaleString()} caracteres${warnings}`);
+    } catch (err) {
+      setFileStatus('error', `❌ Error procesando DOCX: ${err.message}`, 'Intenta guardar el archivo como .docx estándar desde Word o LibreOffice.');
+    }
+    return;
+  }
+
+  // PDF → PDF.js extrae texto en el browser → se envía como texto normal
+  if (ext === 'pdf') {
+    setFileStatus('loading', '<span class="spin"></span> Extrayendo texto del PDF...', file.name);
+    try {
+      const text = await extractPdfText(file);
+      if (!text || text.trim().length < 50) throw new Error('No se pudo extraer texto legible. El PDF puede ser escaneado (imagen). Intenta con el DOCX original.');
+      uploadedFileData = { type: 'text', content: text, name: file.name };
+      document.getElementById('planText').value = text;
+      document.getElementById('planTextLabel').textContent = `Texto extraído de "${file.name}" — puedes editarlo:`;
+      setFileStatus('success', `✅ PDF procesado correctamente`, `${sizeKB} KB · ${text.length.toLocaleString()} caracteres extraídos`);
+    } catch (err) {
+      setFileStatus('error', `❌ ${err.message}`, 'Si el PDF es escaneado, usa el DOCX original o copia el texto manualmente.');
+    }
+    return;
+  }
+
+  setFileStatus('error', '⚠️ Formato no soportado. Usa PDF, DOCX o TXT.', '');
+}
+
+// Extrae texto de un PDF usando PDF.js (cargado desde CDN)
+async function extractPdfText(file) {
+  // Cargar PDF.js si aún no está disponible
+  if (!window.pdfjsLib) {
+    await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  }
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const pageText = content.items.map(item => item.str).join(' ');
+    fullText += pageText + '\n';
+  }
+  return fullText.trim();
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('No se pudo cargar PDF.js. Verifica tu conexión.'));
+    document.head.appendChild(s);
+  });
+}
+
+// Drag & drop
+const ua = document.getElementById('uploadArea');
+ua.addEventListener('dragover', e => { e.preventDefault(); ua.classList.add('drag'); });
+ua.addEventListener('dragleave', () => ua.classList.remove('drag'));
+ua.addEventListener('drop', e => {
+  e.preventDefault();
+  ua.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile({ target: { files: [file] } });
+});
+
+// ── TIPO / INSTR TOGGLE ──
+function toggleTipo(el) {
+  el.classList.toggle('active');
+  const skill = el.dataset.skill;
+  selectedTipos = el.classList.contains('active')
+    ? [...new Set([...selectedTipos, skill])]
+    : selectedTipos.filter(s => s !== skill);
+}
+function toggleInstr(el) {
+  el.classList.toggle('active');
+  const val = el.dataset.val;
+  selectedInstrs = el.classList.contains('active')
+    ? [...new Set([...selectedInstrs, val])]
+    : selectedInstrs.filter(v => v !== val);
+}
+
+// ── GENERATE ──
+async function generate() {
+  if (!apiKey) { toast('⚠️ Ingresa tu API key primero'); return; }
+
+  const planTextVal = document.getElementById('planText').value.trim();
+  if (!planTextVal) { toast('⚠️ Sube un planeamiento o pega el texto'); return; }
+  if (selectedTipos.length === 0) { toast('⚠️ Selecciona al menos un tipo de worksheet'); return; }
+
+  const ctx = {
+    grado: document.getElementById('grado').value || 'Primaria',
+    trimestre: document.getElementById('trimestre').value,
+    semana: document.getElementById('semana').value || '',
+    idioma: document.getElementById('idioma').value,
+    dificultad: document.getElementById('dificultad').value,
+    numAct: document.getElementById('numActividades').value,
+    indicadores: document.getElementById('indicadores').value.trim(),
+    instrs: selectedInstrs,
+    planText: planTextVal,
+  };
+
+  document.getElementById('btnGenerate').disabled = true;
+  document.getElementById('progressWrap').classList.add('show');
+  document.getElementById('resultsSection').classList.remove('show');
+  generatedWorksheets = {};
+
+  const steps = selectedTipos.map(t => ({ id: t, state: 'pending' }));
+  renderProgressSteps(steps);
+  setProgress(5);
+
+  for (let i = 0; i < selectedTipos.length; i++) {
+    const tipo = selectedTipos[i];
+    updateStep(steps, tipo, 'active');
+    setProgress(Math.round(5 + (i / selectedTipos.length) * 85));
+    document.getElementById('progressLabel').textContent = `Generando worksheet de ${capitalize(tipo)}...`;
+
+    try {
+      const html = await callDeepSeek(tipo, ctx);
+      generatedWorksheets[tipo] = html;
+      updateStep(steps, tipo, 'done');
+    } catch (err) {
+      updateStep(steps, tipo, 'error');
+      generatedWorksheets[tipo] = `<p style="color:#dc2626;padding:20px;">❌ Error: ${err.message}</p>`;
+    }
+  }
+
+  setProgress(100);
+  document.getElementById('progressLabel').textContent = '✅ Worksheets listos';
+
+  setTimeout(() => {
+    document.getElementById('progressWrap').classList.remove('show');
+    renderResults();
+    document.getElementById('resultsSection').classList.add('show');
+    document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('btnGenerate').disabled = false;
+  }, 600);
+}
+
+// ── DEEPSEEK API ──
+async function callDeepSeek(tipo, ctx) {
+  const instrText = ctx.instrs.length > 0
+    ? `Al final del worksheet incluye el instrumento de evaluación: ${ctx.instrs.join(' y ')}, en formato tabla HTML completa.`
+    : 'Al final incluye una tabla de evaluación simple con criterios y puntuación.';
+  const indicText = ctx.indicadores
+    ? `Los indicadores de logro son: ${ctx.indicadores}.`
+    : '';
+
+  const tipoDescMap = {
+    listening: 'LISTENING — actividades de comprensión auditiva: describe imágenes que representan lo que se escucha, preguntas de verdadero/falso sobre un audio descrito, completar oraciones con palabras del recuadro, unir columnas.',
+    reading:   'READING — actividades de comprensión lectora: texto corto adaptado al nivel con preguntas de comprensión, unir palabra-imagen, identificar sonidos iniciales, ordenar secuencias.',
+    writing:   'WRITING — actividades de producción escrita: trazar y escribir palabras, completar oraciones, describir imágenes con palabras dadas, escribir oraciones simples.',
+    speaking:  'SPEAKING — guía de presentación oral: diálogos modelo para practicar en pares, tarjetas de rol (role cards), rúbrica de evaluación oral, frases de apoyo (sentence starters).',
+    mediation: 'MEDIATION — actividades de mediación lingüística: explicar en español una imagen en inglés, dibujar lo que se describe, conectar texto con imagen, usar gestos descritos.'
+  };
+
+  const systemPrompt = `Eres un generador de worksheets HTML para educación primaria panameña (MEDUCA), especializado en inglés como segunda lengua con metodología AoA de 6 etapas.
+
+INSTRUCCIÓN CRÍTICA: Tu respuesta debe ser EXCLUSIVAMENTE código HTML. La primera línea de tu respuesta debe comenzar con "<" y la última debe terminar con ">". No escribas ningún texto antes ni después del HTML. No uses bloques de código Markdown. No uses comillas invertidas. No uses "Claro", "Aquí tienes", "###", "**", ni ninguna explicación.
+
+ESTRUCTURA OBLIGATORIA DEL HTML:
+1. Encabezado del estudiante con: Name, Grade, Date, Score (usa <div class="student-header">)
+2. Exactamente ${ctx.numAct} actividades numeradas, cada una con: título en <h2>, instrucciones en <p><strong>Instructions:</strong> ...</p>, y espacio de respuesta con <span class="answer-line"></span> o tabla según el tipo
+3. Instrumento de evaluación al final en <table> con <th> y <td>
+
+PARÁMETROS:
+- Skill: ${tipo.toUpperCase()} — ${tipoDescMap[tipo] || tipo}
+- Grado: ${ctx.grado} | ${ctx.trimestre}${ctx.semana ? ' · ' + ctx.semana : ''}
+- Idioma: ${ctx.idioma} | Nivel: ${ctx.dificultad}
+- ${instrText}
+- ${indicText}
+
+EJEMPLO DE FORMATO DE SALIDA (sigue exactamente esta estructura):
+<div class="student-header"><span>Name: <span class="field"></span></span><span>Grade: <span class="field"></span></span><span>Date: <span class="field"></span></span><span>Score: <span class="score-box"></span>/ 100</span></div>
+<h1>Worksheet: [SKILL] — [TEMA]</h1>
+<h2>Activity 1: [Título]</h2>
+<p><strong>Instructions:</strong> [instrucciones claras para el estudiante]</p>
+[contenido de la actividad con answer-lines o tabla]
+<h2>Activity 2: [Título]</h2>
+...
+<h2>Evaluation Instrument</h2>
+<table><tr><th>Criteria</th><th>Excellent (4)</th><th>Good (3)</th><th>Fair (2)</th><th>Needs Work (1)</th></tr><tr><td>[criterio]</td><td></td><td></td><td></td><td></td></tr></table>`;
+
+  // Ahora tanto PDF como DOCX se envían como texto extraído
+  const userContent = `Basándote en este planeamiento, genera el worksheet HTML de ${tipo.toUpperCase()} para ${ctx.grado}, ${ctx.trimestre}${ctx.semana ? ', ' + ctx.semana : ''}. SOLO HTML, empieza con <div
+
+PLANEAMIENTO:
+${ctx.planText.substring(0, 4500)}`;
+
+  // ── CORRECCIÓN CLAVE: system va DENTRO de messages como primer elemento ──
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    { role: 'user',   content: userContent },
+    // Prefill: forzamos al modelo a continuar desde aquí → garantiza que empiece en HTML
+    { role: 'assistant', content: '<div class="student-header">' }
+  ];
+
+  const res = await fetch('https://api.deepseek.com/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'deepseek-chat',
+      max_tokens: 3500,
+      temperature: 0.5,
+      messages
+    })
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error?.message || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  let raw = data.choices?.[0]?.message?.content || '';
+
+  // El prefill no se incluye en la respuesta, hay que reañadirlo
+  let html = '<div class="student-header">' + raw;
+
+  // Limpieza defensiva por si el modelo igual incluyó algo antes del HTML
+  html = html.replace(/^```html?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+
+  // Si por alguna razón hay texto antes del primer "<", cortarlo
+  const firstTag = html.indexOf('<');
+  if (firstTag > 0) html = html.substring(firstTag);
+
+  // Convertir Markdown residual a HTML básico (fallback de seguridad)
+  html = sanitizeMdToHtml(html);
+
+  return html;
+}
+
+// Convierte restos de Markdown a HTML si el modelo los coló
+function sanitizeMdToHtml(text) {
+  // Solo actuar si hay signos de Markdown fuera de tags
+  if (!text.includes('**') && !text.includes('###') && !text.includes('\n- ')) return text;
+  return text
+    .replace(/###\s*(.+)/g, '<h2>$1</h2>')
+    .replace(/##\s*(.+)/g, '<h2>$1</h2>')
+    .replace(/#\s*(.+)/g, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n- (.+)/g, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/^([^<].+)$/gm, '<p>$1</p>');
+}
+
+// ── RENDER RESULTS ──
+function renderResults() {
+  const tabsEl = document.getElementById('wsTabs');
+  const panelsEl = document.getElementById('wsPanels');
+  tabsEl.innerHTML = '';
+  panelsEl.innerHTML = '';
+
+  Object.keys(generatedWorksheets).forEach((tipo, i) => {
+    const tab = document.createElement('button');
+    tab.className = 'ws-tab' + (i === 0 ? ' active' : '');
+    tab.textContent = tipoLabel(tipo);
+    tab.dataset.tipo = tipo;
+    tab.onclick = () => switchTab(tipo);
+    tabsEl.appendChild(tab);
+
+    const panel = document.createElement('div');
+    panel.className = 'ws-panel' + (i === 0 ? ' show' : '');
+    panel.id = `panel-${tipo}`;
+    panel.innerHTML = `
+      <div class="ws-preview">
+        <div class="ws-toolbar">
+          <div class="ws-toolbar-title">${tipoLabel(tipo)} — Worksheet</div>
+          <button class="btn-regen" onclick="regenWorksheet('${tipo}')">🔄 Regenerar</button>
+          <button class="btn-edit-ws" onclick="toggleEdit('${tipo}')">✏️ Editar</button>
+          <button class="btn-pdf" onclick="printWorksheet('${tipo}')">📄 Exportar PDF</button>
+        </div>
+        <div class="ws-content" id="content-${tipo}">${generatedWorksheets[tipo]}</div>
+      </div>`;
+    panelsEl.appendChild(panel);
+  });
+}
+
+function switchTab(tipo) {
+  document.querySelectorAll('.ws-tab').forEach(t => t.classList.toggle('active', t.dataset.tipo === tipo));
+  document.querySelectorAll('.ws-panel').forEach(p => p.classList.toggle('show', p.id === `panel-${tipo}`));
+}
+
+function toggleEdit(tipo) {
+  const el = document.getElementById(`content-${tipo}`);
+  const editing = el.contentEditable === 'true';
+  el.contentEditable = editing ? 'false' : 'true';
+  if (!editing) el.focus();
+  toast(editing ? '✅ Edición finalizada' : '✏️ Modo edición — haz clic en el texto para editar');
+}
+
+async function regenWorksheet(tipo) {
+  const planTextVal = document.getElementById('planText').value.trim();
+  if (!planTextVal) { toast('⚠️ No hay planeamiento cargado'); return; }
+
+  const el = document.getElementById(`content-${tipo}`);
+  el.innerHTML = '<div class="skeleton" style="height:300px;border-radius:8px;"></div>';
+
+  try {
+    const ctx = {
+      grado: document.getElementById('grado').value || 'Primaria',
+      trimestre: document.getElementById('trimestre').value,
+      semana: document.getElementById('semana').value || '',
+      idioma: document.getElementById('idioma').value,
+      dificultad: document.getElementById('dificultad').value,
+      numAct: document.getElementById('numActividades').value,
+      indicadores: document.getElementById('indicadores').value.trim(),
+      instrs: selectedInstrs,
+      planText: planTextVal,
+    };
+    const html = await callDeepSeek(tipo, ctx);
+    el.innerHTML = html;
+    generatedWorksheets[tipo] = html;
+    toast('✅ Worksheet regenerado');
+  } catch (err) {
+    el.innerHTML = `<p style="color:#dc2626;padding:20px;">❌ Error: ${err.message}</p>`;
+  }
+}
+
+function printWorksheet(tipo) {
+  document.querySelectorAll('.ws-panel').forEach(p => {
+    p.style.display = p.id === `panel-${tipo}` ? 'block' : 'none';
+  });
+  window.print();
+  setTimeout(() => {
+    document.querySelectorAll('.ws-panel').forEach(p => { p.style.display = ''; });
+    document.querySelectorAll('.ws-panel').forEach(p => p.classList.toggle('show', p.id === `panel-${tipo}`));
+  }, 600);
+}
+
+// ── PROGRESS ──
+function renderProgressSteps(steps) {
+  document.getElementById('progressSteps').innerHTML = steps.map(s =>
+    `<div class="progress-step" id="step-${s.id}"><div class="step-dot"></div><span>${tipoLabel(s.id)}</span></div>`
+  ).join('');
+}
+function updateStep(steps, id, state) {
+  const el = document.getElementById(`step-${id}`);
+  if (!el) return;
+  el.className = `progress-step ${state}`;
+  const labels = { done: `✅ ${tipoLabel(id)} — listo`, active: `⏳ Generando ${tipoLabel(id)}...`, error: `❌ ${tipoLabel(id)} — error` };
+  el.querySelector('span').textContent = labels[state] || tipoLabel(id);
+}
+function setProgress(pct) { document.getElementById('progressBar').style.width = pct + '%'; }
+
+// ── HELPERS ──
+function tipoLabel(t) {
+  return { listening:'🎧 Listening', reading:'📖 Reading', writing:'✍️ Writing', speaking:'🗣️ Speaking', mediation:'🔄 Mediation' }[t] || t;
+}
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// PWA: registro del service worker (necesario para que Chrome/Android
+// ofrezca instalar la app). Si falla (ej. abierto con file://), no rompe nada.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
